@@ -2,6 +2,7 @@ package com.amine.app.ui.settings
 
 import com.amine.app.assistant.AssistantCard
 import com.amine.app.service.BackgroundCard
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -41,6 +44,7 @@ import com.amine.app.ui.common.LtrTextField
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val form by viewModel.form.collectAsStateWithLifecycle()
+    val customs by viewModel.customProviders.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var autoStartTick by remember { mutableIntStateOf(0) }
 
@@ -76,11 +80,42 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 API_PRESETS.forEach { preset ->
                     FilterChip(
-                        selected = form.endpoint.trim() == preset.endpoint && form.format == preset.format,
+                        selected = !form.customMode && form.endpoint.trim() == preset.endpoint && form.format == preset.format,
                         onClick = { viewModel.onPreset(preset) },
                         label = { Text(preset.label) }
                     )
                 }
+            }
+
+            Text("مزوّد مخصص (أي موقع تختاره أنت)", style = MaterialTheme.typography.titleSmall)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                customs.forEach { p ->
+                    FilterChip(
+                        selected = form.customMode && form.providerName.trim().equals(p.name, ignoreCase = true),
+                        onClick = { viewModel.onPickCustom(p) },
+                        label = { Text(p.name) }
+                    )
+                }
+                FilterChip(
+                    selected = form.customMode &&
+                        customs.none { it.name.equals(form.providerName.trim(), ignoreCase = true) },
+                    onClick = viewModel::onNewCustom,
+                    label = { Text("＋ مزود جديد") }
+                )
+            }
+
+            if (form.customMode) {
+                OutlinedTextField(
+                    value = form.providerName,
+                    onValueChange = viewModel::onProviderName,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("اسم المزود") },
+                    singleLine = true,
+                    supportingText = { Text("اكتب أي اسم لتجده في القائمة أعلاه. اتركه فارغاً لاستعماله دون حفظه.") }
+                )
             }
 
             Text("نوع المزود", style = MaterialTheme.typography.titleSmall)
@@ -114,7 +149,8 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 onValueChange = viewModel::onEndpoint,
                 label = "رابط الـ API (Endpoint)",
                 keyboardType = KeyboardType.Uri,
-                error = form.endpointError
+                error = form.endpointError,
+                hint = if (form.customMode) "الرابط الكامل الذي يعطيك إياه موقعك، مثل https://example.com/v1/chat/completions" else null
             )
 
             LtrTextField(
@@ -128,6 +164,12 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
             Button(onClick = viewModel::save, modifier = Modifier.fillMaxWidth()) {
                 Text("حفظ الإعدادات")
+            }
+
+            if (form.customMode && customs.any { it.name.equals(form.providerName.trim(), ignoreCase = true) }) {
+                OutlinedButton(onClick = viewModel::deleteCurrentCustom, modifier = Modifier.fillMaxWidth()) {
+                    Text("حذف هذا المزود من القائمة")
+                }
             }
 
             Text(
