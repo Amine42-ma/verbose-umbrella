@@ -42,6 +42,19 @@ data class ApiSettings(
         get() = apiKey.isNotBlank() && model.isNotBlank() && endpoint.isNotBlank()
 }
 
+/**
+ * مزوّد API مخصص يضيفه المستخدم بنفسه من أي موقع يختاره: اسم + صيغة + رابط + نموذج + مفتاح.
+ * الصيغة تُحفظ كنص (اسم عنصر من [ApiFormat]) ليبقى الحفظ متوافقاً حتى لو أُضيفت صيغ جديدة.
+ */
+@Serializable
+data class CustomProvider(
+    val name: String,
+    val format: String = ApiFormat.OPENAI.name,
+    val endpoint: String,
+    val model: String,
+    val apiKey: String = ""
+)
+
 @Serializable
 enum class StepStatus { PENDING, RUNNING, DONE, FAILED }
 
